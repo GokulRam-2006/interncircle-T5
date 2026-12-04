@@ -1,0 +1,117 @@
+
+import streamlit as st
+import numpy as np
+import pandas as pd
+import joblib
+
+from sklearn.tree import DecisionTreeClassifier
+
+# Train model
+np.random.seed(42)
+
+n = 120
+
+study_hours = np.random.randint(1, 10, n)
+attendance = np.random.randint(40, 101, n)
+previous_marks = np.random.randint(30, 101, n)
+assignments = np.random.randint(0, 11, n)
+
+score = (
+    study_hours * 4
+    + attendance * 0.25
+    + previous_marks * 0.2
+    + assignments * 1.5
+)
+
+result = (score >= 55).astype(int)
+
+noise = np.random.rand(n) < 0.08
+result[noise] = 1 - result[noise]
+
+data = pd.DataFrame({
+    'Study_Hours': study_hours,
+    'Attendance': attendance,
+    'Previous_Marks': previous_marks,
+    'Assignments_Completed': assignments,
+    'Result': result
+})
+
+X = data.drop('Result', axis=1)
+y = data['Result']
+
+model = DecisionTreeClassifier(
+    max_depth=4,
+    random_state=42
+)
+
+model.fit(X, y)
+
+# Save model
+joblib.dump(model, 'student_model.pkl')
+
+# Streamlit interface
+st.set_page_config(
+    page_title="Student Prediction",
+    page_icon="🎓",
+    layout="centered"
+)
+
+st.title("🎓 Student Pass/Fail Prediction")
+
+st.write(
+    "Enter student details to predict the result "
+    "using Machine Learning."
+)
+
+st.divider()
+
+# Input fields
+hours = st.slider(
+    "Study Hours per Day",
+    1, 10, 5
+)
+
+attendance_input = st.slider(
+    "Attendance Percentage",
+    40, 100, 75
+)
+
+marks = st.slider(
+    "Previous Marks",
+    30, 100, 70
+)
+
+assignments_input = st.slider(
+    "Assignments Completed",
+    0, 10, 5
+)
+
+# Prediction
+if st.button("Predict Result"):
+
+    new_student = pd.DataFrame({
+        'Study_Hours': [hours],
+        'Attendance': [attendance_input],
+        'Previous_Marks': [marks],
+        'Assignments_Completed': [assignments_input]
+    })
+
+    prediction = model.predict(new_student)
+
+    st.subheader("Prediction Result")
+
+    if prediction[0] == 1:
+        st.success("🎉 Student will PASS!")
+    else:
+        st.error("❌ Student may FAIL.")
+
+    st.write("Study Hours:", hours)
+    st.write("Attendance:", attendance_input, "%")
+    st.write("Previous Marks:", marks)
+    st.write("Assignments:", assignments_input)
+
+st.divider()
+
+st.caption(
+    "Powered by Python, Streamlit and Scikit-Learn"
+)
